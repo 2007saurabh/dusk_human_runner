@@ -20,6 +20,35 @@
     silhouette:'#100b1f', boost:'#ff5e62', brake:'#7c9fff'
   };
 
+  const ENVIRONMENTS = [
+    { name:'DUSK', skyTop:'#160f2e', skyMid:'#6a2c5c', skyLow:'#ff7a4a', sun:'#ffd166', ground:'#1b1330', groundLine:'#ff9e5e', silhouette:'#100b1f', boost:'#ff5e62', brake:'#7c9fff', moon:false, stars:0 },
+    { name:'TWILIGHT', skyTop:'#20123d', skyMid:'#4d2c72', skyLow:'#f06a5b', sun:'#ffd48d', ground:'#17132c', groundLine:'#ffb66d', silhouette:'#140d22', boost:'#ff7c6b', brake:'#90caff', moon:false, stars:0 },
+    { name:'MIDNIGHT', skyTop:'#060816', skyMid:'#17213d', skyLow:'#3d4f8c', sun:'#dce7ff', ground:'#0b1224', groundLine:'#6d79b3', silhouette:'#0e1324', boost:'#ff7b7b', brake:'#8ff1ff', moon:true, stars:18 },
+    { name:'DAWN', skyTop:'#1c1636', skyMid:'#4b3c91', skyLow:'#ff6b8b', sun:'#ffe7a9', ground:'#23184b', groundLine:'#ff9ccf', silhouette:'#1a1230', boost:'#ff6e8d', brake:'#72d7ff', moon:false, stars:0 }
+  ];
+  let currentEnvironmentIndex = 0;
+  let currentEnvironmentName = ENVIRONMENTS[0].name;
+
+  function applyEnvironment(index){
+    const safeIndex = Math.max(0, Math.min(index, ENVIRONMENTS.length - 1));
+    const env = ENVIRONMENTS[safeIndex];
+    COLORS.skyTop = env.skyTop;
+    COLORS.skyMid = env.skyMid;
+    COLORS.skyLow = env.skyLow;
+    COLORS.sun = env.sun;
+    COLORS.ground = env.ground;
+    COLORS.groundLine = env.groundLine;
+    COLORS.silhouette = env.silhouette;
+    COLORS.boost = env.boost;
+    COLORS.brake = env.brake;
+    currentEnvironmentIndex = safeIndex;
+    currentEnvironmentName = env.name;
+    const envChip = document.getElementById('envChip');
+    if(envChip) envChip.textContent = env.name;
+  }
+
+  applyEnvironment(0);
+
   // ---------------------------------------------------------------
   // Audio (simple generated beeps, no external assets)
   // ---------------------------------------------------------------
@@ -72,10 +101,15 @@
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     handleKey(e.code, true);
   }, {passive:false});
+  
   window.addEventListener('keyup', (e)=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     handleKey(e.code, false);
   }, {passive:false});
+  window.addEventListener('click', () => {
+        handleKey('Space', true);
+        setTimeout(() => handleKey('Space', false), 50);
+    });
 
   function bindTouch(id, downFn, upFn){
     const el = document.getElementById(id);
@@ -107,39 +141,62 @@
   // ---------------------------------------------------------------
   let skyGrad = null;
   function buildSkyGradient(){
+    const env = ENVIRONMENTS[currentEnvironmentIndex];
     skyGrad = ctx.createLinearGradient(0,0,0,GROUND_Y);
-    skyGrad.addColorStop(0, COLORS.skyTop);
-    skyGrad.addColorStop(0.55, COLORS.skyMid);
-    skyGrad.addColorStop(1, COLORS.skyLow);
+    skyGrad.addColorStop(0, env.skyTop);
+    skyGrad.addColorStop(0.55, env.skyMid);
+    skyGrad.addColorStop(1, env.skyLow);
   }
-  buildSkyGradient();
 
   function drawBackground(t){
+    buildSkyGradient();
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0,0,LOGICAL_W,GROUND_Y+6);
 
-    // sun
+    const env = ENVIRONMENTS[currentEnvironmentIndex];
     const sunX = LOGICAL_W*0.72;
     const sunY = GROUND_Y - 46;
+
+    if(env.stars > 0){
+      ctx.save();
+      ctx.fillStyle = 'rgba(247,236,217,0.85)';
+      for(let i=0;i<env.stars;i++){
+        const sx = (i * 97) % LOGICAL_W;
+        const sy = 24 + ((i * 53) % 110);
+        const size = (i % 3 === 0) ? 1.2 : 0.8;
+        ctx.beginPath(); ctx.arc(sx, sy + Math.sin(t + i)*2, size, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
     const pulse = 1 + Math.sin(t*1.4)*0.04;
     const r = 34*pulse;
-    const glow = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,r*3.2);
-    glow.addColorStop(0,'rgba(255,209,102,0.55)');
-    glow.addColorStop(1,'rgba(255,209,102,0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(sunX,sunY,r*3.2,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = COLORS.sun;
-    ctx.beginPath(); ctx.arc(sunX,sunY,r,0,Math.PI*2); ctx.fill();
+    if(env.moon){
+      const glow = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,r*3.2);
+      glow.addColorStop(0,'rgba(221,235,255,0.55)');
+      glow.addColorStop(1,'rgba(221,235,255,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(sunX,sunY,r*3.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#eef4ff';
+      ctx.beginPath(); ctx.arc(sunX,sunY,r,0,Math.PI*2); ctx.fill();
+    } else {
+      const glow = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,r*3.2);
+      glow.addColorStop(0,'rgba(255,209,102,0.55)');
+      glow.addColorStop(1,'rgba(255,209,102,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(sunX,sunY,r*3.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = env.sun;
+      ctx.beginPath(); ctx.arc(sunX,sunY,r,0,Math.PI*2); ctx.fill();
+    }
 
-    // ground
-    ctx.fillStyle = COLORS.ground;
+    ctx.fillStyle = env.ground;
     ctx.fillRect(0,GROUND_Y,LOGICAL_W,LOGICAL_H-GROUND_Y);
-    ctx.fillStyle = COLORS.groundLine;
+    ctx.fillStyle = env.groundLine;
     ctx.fillRect(0,GROUND_Y,LOGICAL_W,3);
   }
 
   function drawGroundDashes(offset){
-    ctx.fillStyle = 'rgba(255,158,94,0.35)';
+    ctx.fillStyle = COLORS.groundLine + '55';
     const gap = 46, w = 20;
     let start = offset % gap;
     for(let x=start; x<LOGICAL_W; x+=gap){
@@ -352,8 +409,27 @@
   // ---------------------------------------------------------------
   // Game state
   // ---------------------------------------------------------------
+  const STORAGE_KEY = 'dusk-dash-best-score';
+
+  function loadBestScore(){
+    try{
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if(saved === null) return 0;
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0;
+    } catch(e){
+      return 0;
+    }
+  }
+
+  function saveBestScore(value){
+    try{
+      localStorage.setItem(STORAGE_KEY, String(Math.floor(value)));
+    } catch(e){}
+  }
+
   let state = 'START'; // START | PLAYING | GAMEOVER
-  let score = 0, best = 0;
+  let score = 0, best = loadBestScore();
   let speed = 0;
   const BASE_SPEED = 200, MAX_SPEED = 560;
   let obstacles = [];
@@ -384,6 +460,7 @@
     player.onGround = true; player.runPhase = 0;
     lastTickScore = 0;
     gameTime = 0; // Reset game time
+    applyEnvironment(0);
   }
 
   function startGame(){
@@ -397,8 +474,12 @@
   function endGame(){
     state = 'GAMEOVER';
     sfx.hit();
-    best = Math.max(best, Math.floor(score));
-    finalScore.textContent = Math.floor(score);
+    const roundedScore = Math.floor(score);
+    if(roundedScore > best){
+      best = roundedScore;
+      saveBestScore(best);
+    }
+    finalScore.textContent = roundedScore;
     finalBest.textContent = best;
     overOverlay.classList.remove('hidden');
   }
@@ -477,6 +558,9 @@
     score += dt*10*scoreMult;
     if(Math.floor(score/300) > Math.floor(lastTickScore/300)){ sfx.tick(); }
     lastTickScore = score;
+
+    const environmentIndex = Math.min(Math.floor(score / 1800), ENVIRONMENTS.length - 1);
+    if(environmentIndex !== currentEnvironmentIndex){ applyEnvironment(environmentIndex); }
 
     dashOffset -= speed*dt;
 

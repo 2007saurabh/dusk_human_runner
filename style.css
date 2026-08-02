@@ -90,7 +90,8 @@ canvas{
   align-items:flex-end;
   gap:4px;
 }
-.speed-chip{
+.speed-chip,
+.env-chip{
   font-family:'Bebas Neue',sans-serif;
   font-size:13px;
   letter-spacing:0.08em;
@@ -100,6 +101,11 @@ canvas{
   color:var(--cream);
   border:1px solid rgba(255,255,255,0.15);
   transition:background .15s, color .15s, border-color .15s;
+}
+.env-chip{
+  background:rgba(255,255,255,0.12);
+  color:var(--sun);
+  border-color:rgba(255,209,102,0.35);
 }
 .speed-chip.boost{ background:rgba(255,94,98,0.18); color:var(--boost); border-color:rgba(255,94,98,0.5);}
 .speed-chip.brake{ background:rgba(124,159,255,0.18); color:var(--brake); border-color:rgba(124,159,255,0.5);}
