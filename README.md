@@ -1,4 +1,4 @@
-# 🌇 Dusk Dash
+# 🌇 Dusk Dash Runner
 
 A fast-paced endless runner game built entirely with **HTML5 Canvas, CSS, and Vanilla JavaScript**. Run into the sunset, dodge obstacles, and survive as long as possible while increasing your score.
 
@@ -138,7 +138,7 @@ Contributions are welcome!
 
 ## 👨‍💻 Author
 
-**Saurabh Yadav**
+**Saurabh Yadav** **2007saurabh**
 
 - GitHub: https://github.com/2007saurabh
 - LinkedIn: https://www.linkedin.com/in/saurabh-yadav-7658472a5/
